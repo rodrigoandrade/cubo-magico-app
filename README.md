@@ -1,21 +1,65 @@
-<<<<<<< HEAD
-# cubo-magico-app
-=======
-# cubo_magico
+# Cubo Mágico
 
-A new Flutter project.
+Aplicativo multiplataforma desenvolvido com Flutter para auxiliar usuários a aprender, montar e resolver cubos mágicos e outros puzzles.
 
-## Getting Started
+## Objetivos
 
-This project is a starting point for a Flutter application.
+- Resolver cubos 2x2 e 3x3.
+- Identificar o estado do cubo através da câmera.
+- Permitir edição manual das faces.
+- Apresentar soluções passo a passo.
+- Oferecer visualização 3D interativa.
+- Disponibilizar tutoriais, cronômetro e estatísticas.
 
-A few resources to get you started if this is your first Flutter project:
+## Tecnologias
 
-- [Learn Flutter](https://docs.flutter.dev/get-started/learn-flutter)
-- [Write your first Flutter app](https://docs.flutter.dev/get-started/codelab)
-- [Flutter learning resources](https://docs.flutter.dev/reference/learning-resources)
+- Flutter
+- Dart
+- Riverpod
+- GoRouter
+- Freezed
+- Material 3
 
-For help getting started with Flutter development, view the
-[online documentation](https://docs.flutter.dev/), which offers tutorials,
-samples, guidance on mobile development, and a full API reference.
->>>>>>> 7048e16 (chore: initialize Cubo Magico Flutter project)
+## Arquitetura
+
+O projeto utiliza princípios de Clean Architecture, com módulos independentes para:
+
+- Puzzle Engine
+- Solver
+- Scanner
+- Renderer 3D
+- Learning
+- Timer
+- History
+
+## Ambiente de desenvolvimento
+
+- Flutter 3.50.3
+- Dart 3.14.3
+
+## Executar o projeto
+
+```powershell
+flutter pub get
+flutter run
+```
+
+## Analisar o código
+
+```powershell
+flutter analyze
+```
+
+## Testes
+
+```powershell
+flutter test
+```
+
+## Status
+
+Em desenvolvimento — MVP.
+
+## Licença
+
+A definir.
