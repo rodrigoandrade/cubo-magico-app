@@ -1,0 +1,510 @@
+﻿============================================================
+FILE: lib\puzzle_engine\domain\geometry\facelet_position.dart
+============================================================
+
+import 'vector3.dart';
+
+/// Represents the 3D position and orientation of a cube facelet.
+class FaceletPosition {
+  const FaceletPosition({required this.position, required this.normal});
+
+  /// Position of the facelet in 3D space.
+  final Vector3 position;
+
+  /// Direction of the facelet's outward-facing normal.
+  final Vector3 normal;
+
+  @override
+  bool operator ==(Object other) {
+    return other is FaceletPosition &&
+        other.position == position &&
+        other.normal == normal;
+  }
+
+  @override
+  int get hashCode => Object.hash(position, normal);
+
+  @override
+  String toString() {
+    return 'FaceletPosition(position: $position, normal: $normal)';
+  }
+}
+
+============================================================
+FILE: lib\puzzle_engine\domain\geometry\cube_geometry.dart
+============================================================
+
+import '../value_objects/cube_face.dart';
+import 'facelet_position.dart';
+import 'vector3.dart';
+
+/// Provides the geometric mapping of a standard 3x3 Rubik's Cube.
+///
+/// Each facelet is represented by a 3D position and an outward normal.
+class CubeGeometry {
+  CubeGeometry._();
+
+  static const int size = 3;
+
+  /// Converts a face, row and column into a 3D facelet position.
+  ///
+  /// Rows and columns range from 0 to 2.
+  static FaceletPosition faceletAt(CubeFace face, int row, int column) {
+    if (row < 0 || row >= size) {
+      throw RangeError.range(row, 0, size - 1, 'row');
+    }
+
+    if (column < 0 || column >= size) {
+      throw RangeError.range(column, 0, size - 1, 'column');
+    }
+
+    final horizontal = column - 1;
+    final vertical = 1 - row;
+
+    switch (face) {
+      case CubeFace.front:
+        return FaceletPosition(
+          position: Vector3(horizontal, vertical, 1),
+          normal: const Vector3(0, 0, 1),
+        );
+
+      case CubeFace.back:
+        return FaceletPosition(
+          position: Vector3(-horizontal, vertical, -1),
+          normal: const Vector3(0, 0, -1),
+        );
+
+      case CubeFace.up:
+        return FaceletPosition(
+          position: Vector3(horizontal, 1, row - 1),
+          normal: const Vector3(0, 1, 0),
+        );
+
+      case CubeFace.down:
+        return FaceletPosition(
+          position: Vector3(horizontal, -1, 1 - row),
+          normal: const Vector3(0, -1, 0),
+        );
+
+      case CubeFace.right:
+        return FaceletPosition(
+          position: Vector3(1, vertical, 1 - column),
+          normal: const Vector3(1, 0, 0),
+        );
+
+      case CubeFace.left:
+        return FaceletPosition(
+          position: Vector3(-1, vertical, column - 1),
+          normal: const Vector3(-1, 0, 0),
+        );
+    }
+  }
+
+  /// Returns all 54 facelet positions in face, row and column order.
+  static List<FaceletPosition> get allFacelets {
+    return List.unmodifiable([
+      for (final face in CubeFace.values)
+        for (var row = 0; row < size; row++)
+          for (var column = 0; column < size; column++)
+            faceletAt(face, row, column),
+    ]);
+  }
+}
+
+============================================================
+FILE: lib\puzzle_engine\domain\geometry\vector3.dart
+============================================================
+
+/// Represents an immutable vector in three-dimensional space.
+///
+/// Coordinates use integer values because Rubik's Cube geometry
+/// operates on discrete positions and directions.
+class Vector3 {
+  const Vector3(this.x, this.y, this.z);
+
+  final int x;
+  final int y;
+  final int z;
+
+  /// Returns the sum of two vectors.
+  Vector3 operator +(Vector3 other) {
+    return Vector3(x + other.x, y + other.y, z + other.z);
+  }
+
+  /// Returns the difference between two vectors.
+  Vector3 operator -(Vector3 other) {
+    return Vector3(x - other.x, y - other.y, z - other.z);
+  }
+
+  /// Returns the dot product of two vectors.
+  int dot(Vector3 other) {
+    return x * other.x + y * other.y + z * other.z;
+  }
+
+  /// Returns the cross product of two vectors.
+  Vector3 cross(Vector3 other) {
+    return Vector3(
+      y * other.z - z * other.y,
+      z * other.x - x * other.z,
+      x * other.y - y * other.x,
+    );
+  }
+
+  /// Returns the vector with all coordinates multiplied by -1.
+  Vector3 operator -() => Vector3(-x, -y, -z);
+
+  @override
+  bool operator ==(Object other) {
+    return other is Vector3 && other.x == x && other.y == y && other.z == z;
+  }
+
+  @override
+  int get hashCode => Object.hash(x, y, z);
+
+  @override
+  String toString() => 'Vector3($x, $y, $z)';
+}
+
+============================================================
+FILE: lib\puzzle_engine\domain\geometry\cube_rotation.dart
+============================================================
+
+import 'vector3.dart';
+
+/// Provides discrete 90-degree rotations around the three coordinate axes.
+class CubeRotation {
+  CubeRotation._();
+
+  /// Rotates a vector around the X axis.
+  ///
+  /// Positive quarter turns follow the right-hand rule.
+  static Vector3 rotateX(Vector3 vector, int quarterTurns) {
+    final turns = _normalize(quarterTurns);
+
+    switch (turns) {
+      case 0:
+        return vector;
+      case 1:
+        return Vector3(vector.x, -vector.z, vector.y);
+      case 2:
+        return Vector3(vector.x, -vector.y, -vector.z);
+      case 3:
+        return Vector3(vector.x, vector.z, -vector.y);
+      default:
+        throw StateError('Unexpected rotation value.');
+    }
+  }
+
+  /// Rotates a vector around the Y axis.
+  static Vector3 rotateY(Vector3 vector, int quarterTurns) {
+    final turns = _normalize(quarterTurns);
+
+    switch (turns) {
+      case 0:
+        return vector;
+      case 1:
+        return Vector3(vector.z, vector.y, -vector.x);
+      case 2:
+        return Vector3(-vector.x, vector.y, -vector.z);
+      case 3:
+        return Vector3(-vector.z, vector.y, vector.x);
+      default:
+        throw StateError('Unexpected rotation value.');
+    }
+  }
+
+  /// Rotates a vector around the Z axis.
+  static Vector3 rotateZ(Vector3 vector, int quarterTurns) {
+    final turns = _normalize(quarterTurns);
+
+    switch (turns) {
+      case 0:
+        return vector;
+      case 1:
+        return Vector3(-vector.y, vector.x, vector.z);
+      case 2:
+        return Vector3(-vector.x, -vector.y, vector.z);
+      case 3:
+        return Vector3(vector.y, -vector.x, vector.z);
+      default:
+        throw StateError('Unexpected rotation value.');
+    }
+  }
+
+  static int _normalize(int quarterTurns) {
+    return quarterTurns % 4;
+  }
+}
+
+============================================================
+FILE: lib\puzzle_engine\application\services\cube_move_engine.dart
+============================================================
+
+import '../../domain/entities/cube.dart';
+import '../../domain/geometry/cube_geometry.dart';
+import '../../domain/geometry/cube_rotation.dart';
+import '../../domain/geometry/facelet_position.dart';
+import '../../domain/geometry/vector3.dart';
+import '../../domain/value_objects/cube_face.dart';
+import '../../domain/value_objects/cube_move.dart';
+
+/// Applies face rotations to an immutable Rubik's Cube.
+///
+/// The engine uses the cube geometry to identify and rotate all facelets
+/// belonging to the selected layer.
+///
+/// The original cube is never modified. Every operation returns a new cube.
+class CubeMoveEngine {
+  /// Creates a cube move engine.
+  const CubeMoveEngine();
+
+  /// Applies a single move to [cube].
+  ///
+  /// The move follows standard Singmaster notation:
+  /// - Clockwise: R, U, F, L, D, B
+  /// - Counterclockwise: R', U', F', L', D', B'
+  /// - Double turn: R2, U2, F2, L2, D2, B2
+  ///
+  /// Returns a new [Cube] with the requested rotation applied.
+  Cube applyMove(Cube cube, CubeMove move) {
+    final faceNormal = _faceNormal(move.face);
+    final axis = _rotationAxis(move.face);
+    final normalSign = _normalSign(faceNormal, axis);
+
+    final quarterTurns = switch (move.direction) {
+      MoveDirection.clockwise => -normalSign,
+      MoveDirection.counterClockwise => normalSign,
+      MoveDirection.doubleTurn => 2,
+    };
+
+    final geometry = CubeGeometry.allFacelets;
+    final originalFacelets = cube.facelets;
+    final updatedFacelets = List.of(originalFacelets);
+
+    for (var sourceIndex = 0; sourceIndex < geometry.length; sourceIndex++) {
+      final sourcePosition = geometry[sourceIndex];
+
+      // Only facelets belonging to the selected outer layer are rotated.
+      if (sourcePosition.position.dot(faceNormal) != 1) {
+        continue;
+      }
+
+      final rotatedPosition = _rotate(
+        sourcePosition.position,
+        axis,
+        quarterTurns,
+      );
+
+      final rotatedNormal = _rotate(sourcePosition.normal, axis, quarterTurns);
+
+      final destination = FaceletPosition(
+        position: rotatedPosition,
+        normal: rotatedNormal,
+      );
+
+      final destinationIndex = geometry.indexOf(destination);
+
+      if (destinationIndex == -1) {
+        throw StateError(
+          'Rotated facelet has no matching destination: $destination',
+        );
+      }
+
+      updatedFacelets[destinationIndex] = originalFacelets[sourceIndex];
+    }
+
+    return Cube(updatedFacelets);
+  }
+
+  /// Applies a sequence of [moves] to [cube].
+  ///
+  /// Each move is applied to the result of the previous move.
+  /// The original cube remains unchanged.
+  Cube applyMoves(Cube cube, List<CubeMove> moves) {
+    var result = cube;
+
+    for (final move in moves) {
+      result = applyMove(result, move);
+    }
+
+    return result;
+  }
+
+  /// Determines the rotation axis for the selected face.
+  ///
+  /// The axis is always one of the positive Cartesian coordinate axes.
+  Vector3 _rotationAxis(CubeFace face) {
+    return switch (face) {
+      CubeFace.left || CubeFace.right => const Vector3(1, 0, 0),
+      CubeFace.up || CubeFace.down => const Vector3(0, 1, 0),
+      CubeFace.front || CubeFace.back => const Vector3(0, 0, 1),
+    };
+  }
+
+  /// Returns the sign of the selected face normal along [axis].
+  int _normalSign(Vector3 normal, Vector3 axis) {
+    final component = normal.dot(axis);
+
+    if (component == 1) return 1;
+    if (component == -1) return -1;
+
+    throw StateError('Face normal $normal does not match rotation axis $axis.');
+  }
+
+  /// Rotates [vector] around [axis] by the specified quarter turns.
+  Vector3 _rotate(Vector3 vector, Vector3 axis, int quarterTurns) {
+    if (axis.x != 0) {
+      return CubeRotation.rotateX(vector, quarterTurns);
+    }
+
+    if (axis.y != 0) {
+      return CubeRotation.rotateY(vector, quarterTurns);
+    }
+
+    return CubeRotation.rotateZ(vector, quarterTurns);
+  }
+
+  /// Returns the outward normal vector of the selected face.
+  Vector3 _faceNormal(CubeFace face) {
+    return switch (face) {
+      CubeFace.up => const Vector3(0, 1, 0),
+      CubeFace.down => const Vector3(0, -1, 0),
+      CubeFace.left => const Vector3(-1, 0, 0),
+      CubeFace.right => const Vector3(1, 0, 0),
+      CubeFace.front => const Vector3(0, 0, 1),
+      CubeFace.back => const Vector3(0, 0, -1),
+    };
+  }
+}
+
+============================================================
+FILE: lib\puzzle_engine\application\services\cube_state_validator.dart
+============================================================
+
+import 'package:cubo_magico/puzzle_engine/domain/entities/cube.dart';
+import 'package:cubo_magico/puzzle_engine/domain/value_objects/cube_color.dart';
+import 'package:cubo_magico/puzzle_engine/domain/value_objects/cube_face.dart';
+import 'package:cubo_magico/puzzle_engine/domain/value_objects/cube_validation_error.dart';
+import 'package:cubo_magico/puzzle_engine/domain/value_objects/cube_validation_result.dart';
+
+/// Validates the structural consistency of a standard 3x3 Rubik's Cube.
+///
+/// The validator checks the number of facelets, the distribution of
+/// colors, and the expected position of center facelets.
+///
+/// Physical solvability checks will be added in a later stage.
+class CubeStateValidator {
+  /// Creates a cube state validator.
+  const CubeStateValidator();
+
+  /// The expected number of facelets for each color.
+  static const int expectedColorCount = 9;
+
+  /// The index of the center facelet within a face.
+  static const int centerIndex = 4;
+
+  /// Validates the provided cube state.
+  ///
+  /// Returns a validation result containing all detected errors.
+  CubeValidationResult validate(Cube cube) {
+    return validateFacelets(cube.facelets);
+  }
+
+  /// Validates a raw list of facelet colors.
+  ///
+  /// The expected face order is U, D, L, R, F, B.
+  ///
+  /// This method can be used before creating a [Cube] entity.
+  CubeValidationResult validateFacelets(List<CubeColor> facelets) {
+    final errors = <CubeValidationError>{};
+
+    if (!_hasValidFaceletCount(facelets)) {
+      errors.add(CubeValidationError.invalidFaceletCount);
+
+      // Other checks require a complete cube state.
+      return CubeValidationResult.invalid(errors);
+    }
+
+    if (!_hasValidColorCount(facelets)) {
+      errors.add(CubeValidationError.invalidColorCount);
+    }
+
+    if (!_hasValidCenters(facelets)) {
+      errors.add(CubeValidationError.invalidCenter);
+    }
+
+    return CubeValidationResult(errors);
+  }
+
+  /// Returns true when the cube contains exactly 54 facelets.
+  bool _hasValidFaceletCount(List<CubeColor> facelets) {
+    return facelets.length == Cube.totalFacelets;
+  }
+
+  /// Returns true when every cube color appears exactly nine times.
+  bool _hasValidColorCount(List<CubeColor> facelets) {
+    final counts = <CubeColor, int>{
+      for (final color in CubeColor.values) color: 0,
+    };
+
+    for (final color in facelets) {
+      counts[color] = counts[color]! + 1;
+    }
+
+    for (final color in CubeColor.values) {
+      if (counts[color] != expectedColorCount) {
+        return false;
+      }
+    }
+
+    return true;
+  }
+
+  /// Returns true when every center matches its expected face color.
+  bool _hasValidCenters(List<CubeColor> facelets) {
+    for (final face in CubeFace.values) {
+      final index = face.index * 9 + centerIndex;
+
+      if (facelets[index] != face.centerColor) {
+        return false;
+      }
+    }
+
+    return true;
+  }
+}
+
+============================================================
+FILE: lib\puzzle_engine\domain\value_objects\cube_validation_error.dart
+============================================================
+
+/// Represents the possible validation errors of a Rubik's Cube state.
+///
+/// These errors can be used by the manual editor, camera scanner,
+/// solver, and user interface.
+enum CubeValidationError {
+  /// The cube does not contain exactly 54 facelets.
+  invalidFaceletCount,
+
+  /// One or more colors do not appear exactly nine times.
+  invalidColorCount,
+
+  /// One or more center facelets do not match their expected colors.
+  invalidCenter,
+
+  /// One or more corner pieces are invalid or duplicated.
+  invalidCorner,
+
+  /// One or more edge pieces are invalid or duplicated.
+  invalidEdge,
+
+  /// The corner orientation is physically impossible.
+  invalidCornerOrientation,
+
+  /// The edge orientation is physically impossible.
+  invalidEdgeOrientation,
+
+  /// The corner and edge permutation parities are incompatible.
+  invalidPermutationParity,
+}
+
