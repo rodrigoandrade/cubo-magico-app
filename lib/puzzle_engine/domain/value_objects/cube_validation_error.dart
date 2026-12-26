@@ -1,4 +1,3 @@
-
 /// Represents the possible validation errors of a Rubik's Cube state.
 ///
 /// These errors can be used by the manual editor, camera scanner,
@@ -33,6 +32,7 @@ enum CubeValidationError {
 
   /// The corner orientation is physically impossible.
   invalidCornerOrientation,
+  invalidCornerChirality,
 
   /// The edge orientation is physically impossible.
   invalidEdgeOrientation,
