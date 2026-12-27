@@ -1,4 +1,3 @@
-
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:cubo_magico/puzzle_engine/application/services/cube_move_engine.dart';
@@ -101,17 +100,11 @@ void main() {
       });
 
       test('should throw FormatException for invalid face', () {
-        expect(
-          () => parser.parseMove('X'),
-          throwsFormatException,
-        );
+        expect(() => parser.parseMove('X'), throwsFormatException);
       });
 
       test('should reject lowercase notation', () {
-        expect(
-          () => parser.parseMove('r'),
-          throwsFormatException,
-        );
+        expect(() => parser.parseMove('r'), throwsFormatException);
       });
 
       test('should reject invalid numeric suffixes', () {
@@ -136,18 +129,12 @@ void main() {
 
       test('should reject empty or whitespace-only moves', () {
         for (final notation in ['', ' ', '\t', '\n']) {
-          expect(
-            () => parser.parseMove(notation),
-            throwsFormatException,
-          );
+          expect(() => parser.parseMove(notation), throwsFormatException);
         }
       });
 
       test('should reject multiple moves in a single token', () {
-        expect(
-          () => parser.parseMove('R U'),
-          throwsFormatException,
-        );
+        expect(() => parser.parseMove('R U'), throwsFormatException);
       });
     });
 
@@ -157,10 +144,7 @@ void main() {
 
         expect(moves, hasLength(1));
         expect(moves.first.face, equals(CubeFace.right));
-        expect(
-          moves.first.direction,
-          equals(MoveDirection.clockwise),
-        );
+        expect(moves.first.direction, equals(MoveDirection.clockwise));
       });
 
       test('should parse the sexy move algorithm', () {
@@ -170,12 +154,7 @@ void main() {
 
         expect(
           moves.map((move) => move.face).toList(),
-          equals([
-            CubeFace.right,
-            CubeFace.up,
-            CubeFace.right,
-            CubeFace.up,
-          ]),
+          equals([CubeFace.right, CubeFace.up, CubeFace.right, CubeFace.up]),
         );
 
         expect(
@@ -223,12 +202,7 @@ void main() {
         expect(moves, hasLength(4));
         expect(
           moves.map((move) => move.face).toList(),
-          equals([
-            CubeFace.right,
-            CubeFace.up,
-            CubeFace.right,
-            CubeFace.up,
-          ]),
+          equals([CubeFace.right, CubeFace.up, CubeFace.right, CubeFace.up]),
         );
       });
 
@@ -248,10 +222,7 @@ void main() {
         expect(moves, hasLength(3));
         expect(moves.first.face, equals(CubeFace.right));
         expect(moves.last.face, equals(CubeFace.front));
-        expect(
-          moves.last.direction,
-          equals(MoveDirection.doubleTurn),
-        );
+        expect(moves.last.direction, equals(MoveDirection.doubleTurn));
       });
 
       test('should return an empty list for empty notation', () {
@@ -274,24 +245,15 @@ void main() {
           direction: MoveDirection.clockwise,
         );
 
-        expect(
-          () => moves.add(extraMove),
-          throwsUnsupportedError,
-        );
+        expect(() => moves.add(extraMove), throwsUnsupportedError);
 
-        expect(
-          () => moves.clear(),
-          throwsUnsupportedError,
-        );
+        expect(() => moves.clear(), throwsUnsupportedError);
 
         expect(moves, hasLength(2));
       });
 
       test('should throw FormatException for an invalid algorithm', () {
-        expect(
-          () => parser.parse('R U X F'),
-          throwsFormatException,
-        );
+        expect(() => parser.parse('R U X F'), throwsFormatException);
       });
 
       test('should reject unsupported advanced notation', () {
@@ -347,14 +309,12 @@ void main() {
         final cube = Cube.solved();
 
         final moves = parser.parse("R U F2 L' D B");
-        final inverseMoves =
-            moves.reversed.map((move) => move.inverse).toList();
+        final inverseMoves = moves.reversed
+            .map((move) => move.inverse)
+            .toList();
 
         final scrambled = engine.applyMoves(cube, moves);
-        final restored = engine.applyMoves(
-          scrambled,
-          inverseMoves,
-        );
+        final restored = engine.applyMoves(scrambled, inverseMoves);
 
         expect(scrambled.isSolved, isFalse);
         expect(restored, equals(cube));

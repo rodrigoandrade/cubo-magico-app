@@ -1,4 +1,3 @@
-
 import '../../domain/value_objects/cube_face.dart';
 import '../../domain/value_objects/cube_move.dart';
 
@@ -30,8 +29,7 @@ class CubeNotationParser {
   /// Regular expression for a valid Singmaster move.
   ///
   /// A move contains a face followed by an optional direction suffix.
-  static final RegExp _movePattern =
-      RegExp(r"^[UDLRFB](?:'|2)?$");
+  static final RegExp _movePattern = RegExp(r"^[UDLRFB](?:'|2)?$");
 
   /// Parses an algorithm into an immutable list of cube moves.
   ///
@@ -52,11 +50,7 @@ class CubeNotationParser {
 
     for (final token in tokens) {
       moves.add(
-        parseMove(
-          token.group(0)!,
-          offset: token.start,
-          source: notation,
-        ),
+        parseMove(token.group(0)!, offset: token.start, source: notation),
       );
     }
 
@@ -71,11 +65,7 @@ class CubeNotationParser {
   /// - F2
   ///
   /// Throws a [FormatException] if [notation] is invalid.
-  CubeMove parseMove(
-    String notation, {
-    int? offset,
-    String? source,
-  }) {
+  CubeMove parseMove(String notation, {int? offset, String? source}) {
     if (!_movePattern.hasMatch(notation)) {
       throw FormatException(
         'Invalid cube move: "$notation". '
@@ -89,10 +79,7 @@ class CubeNotationParser {
     final face = _parseFace(notation[0]);
     final direction = _parseDirection(notation);
 
-    return CubeMove(
-      face: face,
-      direction: direction,
-    );
+    return CubeMove(face: face, direction: direction);
   }
 
   /// Converts a Singmaster face symbol into a [CubeFace].
@@ -104,9 +91,7 @@ class CubeNotationParser {
       'R' => CubeFace.right,
       'F' => CubeFace.front,
       'B' => CubeFace.back,
-      _ => throw StateError(
-          'Unsupported cube face: $symbol',
-        ),
+      _ => throw StateError('Unsupported cube face: $symbol'),
     };
   }
 
