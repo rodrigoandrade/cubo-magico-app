@@ -50,3 +50,7 @@ app.*.map.json
 # Local mutation testing artifacts
 /mutation-m*-result.txt
 /cube-reference-source.txt
+
+# Temporary mutation testing artifacts
+/cube-reference-source.txt
+/mutation-m*-result.txt
