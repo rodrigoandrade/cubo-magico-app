@@ -1,4 +1,5 @@
 import 'dart:math';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:cubo_magico/puzzle_engine/application/services/cube_move_engine.dart';
 import 'package:cubo_magico/puzzle_engine/application/services/cube_physical_validator.dart';
@@ -13,17 +14,21 @@ const seed = 20261226;
 /// Generates a reproducible legal move sequence.
 List<CubeMove> randomMoves(int seed, int length) {
   final r = Random(seed);
-  return List.generate(length, (_) => CubeMove(
-    face: CubeFace.values[r.nextInt(CubeFace.values.length)],
-    direction: MoveDirection.values[r.nextInt(MoveDirection.values.length)],
-  ));
+  return List.generate(
+    length,
+    (_) => CubeMove(
+      face: CubeFace.values[r.nextInt(CubeFace.values.length)],
+      direction: MoveDirection.values[r.nextInt(MoveDirection.values.length)],
+    ),
+  );
 }
 
 /// Creates a deterministic reachable state.
 Cube state(int seed) => engine.applyMoves(Cube.solved(), randomMoves(seed, 20));
 
 /// Applies the same move repeatedly.
-Cube repeat(Cube c, CubeMove m, int n) => engine.applyMoves(c, List.filled(n, m));
+Cube repeat(Cube c, CubeMove m, int n) =>
+    engine.applyMoves(c, List.filled(n, m));
 
 /// Counts stickers by color.
 Map<CubeColor, int> colors(Cube c) => {
@@ -121,9 +126,16 @@ void main() {
     test('legal sequences preserve physical validity', () {
       final validator = CubePhysicalValidator();
       for (var i = 0; i < 100; i++) {
-        final c = engine.applyMoves(Cube.solved(), randomMoves(seed + 3000 + i, 30));
+        final c = engine.applyMoves(
+          Cube.solved(),
+          randomMoves(seed + 3000 + i, 30),
+        );
         final result = validator.validate(c);
-        expect(result.isValid, isTrue, reason: 'seed ${seed + 3000 + i}: ${result.errors}');
+        expect(
+          result.isValid,
+          isTrue,
+          reason: 'seed ${seed + 3000 + i}: ${result.errors}',
+        );
       }
     });
     test('random sequences preserve nine stickers per color', () {
@@ -143,7 +155,10 @@ void main() {
       final a = randomMoves(seed, 50);
       final b = randomMoves(seed, 50);
       expect(a, b);
-      expect(engine.applyMoves(Cube.solved(), a), engine.applyMoves(Cube.solved(), b));
+      expect(
+        engine.applyMoves(Cube.solved(), a),
+        engine.applyMoves(Cube.solved(), b),
+      );
     });
     test('empty sequences preserve arbitrary states', () {
       for (var i = 0; i < 100; i++) {
