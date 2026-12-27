@@ -26,9 +26,12 @@ function Get-ExitCode([string[]]$section) {
 function Test-Passed([string[]]$section) {
     return [bool]($section -match 'All tests passed!')
 }
-$before = Get-Section '=== BASELINE BEFORE MUTATION ===' '=== M03 MUTANT ==='
-$mutant = Get-Section '=== M03 MUTANT ===' 'Original source restored'
-$after = Get-Section '=== BASELINE AFTER RESTORE ===' '=== M03 RESULT ==='
+$idPattern = [regex]::Escape($MutationId)
+$mutantMarker = "=== $idPattern MUTANT ==="
+$resultMarker = "=== $idPattern RESULT ==="
+$before = Get-Section '=== BASELINE BEFORE MUTATION ===' $mutantMarker
+$mutant = Get-Section $mutantMarker 'Original source restored'
+$after = Get-Section '=== BASELINE AFTER RESTORE ===' $resultMarker
 $beforeCode = Get-ExitCode $before
 $mutantCode = Get-ExitCode $mutant
 $afterCode = Get-ExitCode $after
