@@ -46,3 +46,7 @@ app.*.map.json
 
 # Widget Preview related
 .widget_preview/
+
+# Local mutation testing artifacts
+/mutation-m*-result.txt
+/cube-reference-source.txt
